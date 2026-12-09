@@ -6,6 +6,7 @@ import { MessageSquare, Send, X, Mic, Square } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMicrophone } from "voice-glow";
 import { Button } from "@/components/ui/button";
+import { GlowButton } from "@/components/ui/glow-button";
 import { LibraryErrorBoundary } from "@/components/error-boundary";
 
 const BotAvatar = dynamic(
@@ -371,12 +372,14 @@ export function EventChatbot() {
       </AnimatePresence>
 
       {/* Bottom-Right Launcher */}
-      <button
+      <GlowButton
         type="button"
+        trigger="always"
+        colors={["#38BDF8", "#10B981"]}
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-label={open ? "Close Trio AI assistant" : "Open Trio AI assistant"}
-        className="inline-flex min-h-[50px] items-center gap-2.5 rounded-full border border-accent/60 bg-surface px-4 py-2 text-xs font-semibold text-ink shadow-lg hover:border-accent transition-colors cursor-pointer"
+        className="min-h-[50px] px-4 py-2 font-mono text-xs font-semibold"
       >
         <LibraryErrorBoundary
           fallback={<MessageSquare className="h-4 w-4 text-accent" />}
@@ -391,8 +394,8 @@ export function EventChatbot() {
             state={open || loading ? "working" : "default"}
           />
         </LibraryErrorBoundary>
-        <span className="font-mono text-xs text-ink">Ask Trio AI</span>
-      </button>
+        <span>Ask Trio AI</span>
+      </GlowButton>
     </div>
   );
 }

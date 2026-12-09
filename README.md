@@ -3,7 +3,7 @@
 A multi-agent AI Event Planner built from scratch with Next.js (App Router), TypeScript, Tailwind CSS, and `zod`. Enter your event type, date, INR budget, and guest count—three specialized AI agents collaborate in real time to produce a validated schedule, INR budget split, and preparation checklist.
 
 ## Live Demo
-- **Live URL:** `https://your-vercel-deployment-url.vercel.app` *(replace with your Vercel URL after deploying)*
+- **Live URL:** https://prompt-wars-amber-rho.vercel.app/
 
 ## Problem Addressed
 Single-shot AI event prompts frequently hallucinate budget totals that don't add up, schedule blocks that overlap, or miss essential logistics. **The Agent Trio** solves this by pairing LLM agents with deterministic TypeScript validators and an adversarial reviewer ("Devil's Advocate") that rejects flawed drafts and forces targeted revisions before presenting the final plan.

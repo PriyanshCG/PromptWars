@@ -41,3 +41,7 @@ All significant user instructions and key architectural prompts are logged here 
 - **Timestamp:** 2026-12-09 13:42
 - **Purpose:** Finish the in-progress navigation feedback work started alongside the page transitions task: add the global top navigation progress bar (`components/navigation-progress.tsx`, mounted in `app/layout.tsx` under `Suspense`) so internal route changes show an immediate loading indicator. Kept `npm run dev` on the stable webpack compiler because Turbopack failed to write its dev manifest in this OneDrive workspace.
 - **Tools used:** `read_file`, `edit_file`, `write_file`, `run_command`.
+
+## Prompt: Add Live Vercel URL to README and Update PROMPTS.md
+- **Purpose:** Add the live deployment URL (`https://prompt-wars-amber-rho.vercel.app/`) to `README.md`, ensure all prompts are logged in `PROMPTS.md`, and push to GitHub.
+- **Tools used:** `read_file`, `edit_file`, `write_file`, `run_command`.

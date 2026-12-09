@@ -228,7 +228,7 @@ export function EventChatbot() {
                 >
                   <BotAvatar
                     type="clover"
-                    color="#F4A62A"
+                    color="#EF4444"
                     shading="plastic"
                     size={32}
                     theme="dark"
@@ -383,7 +383,7 @@ export function EventChatbot() {
         >
           <BotAvatar
             type="clover"
-            color="#F4A62A"
+            color="#EF4444"
             shading="plastic"
             size={30}
             theme="dark"

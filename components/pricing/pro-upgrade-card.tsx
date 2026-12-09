@@ -77,7 +77,7 @@ export function ProUpgradeCard({
       <BotAvatar
         type="clover"
         hat="crown"
-        color="#F4A62A"
+        color="#EF4444"
         shading="plastic"
         size={72}
         seed={0.5}
@@ -215,7 +215,7 @@ export function ProUpgradeCard({
       ref={upgradeButtonRef}
       type="button"
       trigger="always"
-      colors={["#38BDF8", "#10B981"]}
+      colors={["#EF4444", "#FB7185"]}
       onClick={onStartUpgrade}
       className="min-h-[48px] w-full font-mono text-[13px] font-bold"
     >
@@ -241,7 +241,7 @@ export function ProUpgradeCard({
         <LibraryErrorBoundary fallback={isPro ? ProActiveView : ProCardView}>
           <DistortionWave
             type="vertical"
-            palette="#F4A62A"
+            palette="#EF4444"
             revealed={isPro}
             source={upgradeButtonRef}
             overlay={upgradeOverlay}

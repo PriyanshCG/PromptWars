@@ -22,7 +22,7 @@ const HERO_AGENTS = [
     name: "Mastermind",
     role: "Strategist",
     avatarType: "star" as const,
-    color: "#38BDF8",
+    color: "#EF4444",
     stitchClass: "stitch-saffron",
     line: "Breaks the brief into ordered steps and sets 2 to 3 hard rules.",
   },
@@ -30,7 +30,7 @@ const HERO_AGENTS = [
     name: "Workhorse",
     role: "Builder",
     avatarType: "droid" as const,
-    color: "#10B981",
+    color: "#FB7185",
     stitchClass: "stitch-mint",
     line: "Drafts HH:MM timelines, exact INR splits, and T-minus checklists.",
   },
@@ -38,7 +38,7 @@ const HERO_AGENTS = [
     name: "Devil's Advocate",
     role: "Critic",
     avatarType: "alien" as const,
-    color: "#F43F5E",
+    color: "#DC2626",
     stitchClass: "stitch-vermilion",
     line: "Catches overspending, time clashes, and missing essentials.",
   },
@@ -129,7 +129,7 @@ export default function LandingPage() {
             <GlowButton
               type="button"
               trigger="always"
-              colors={["#38BDF8", "#10B981"]}
+              colors={["#EF4444", "#FB7185"]}
               onClick={() => router.push("/plan/new")}
               className="hidden sm:inline-flex min-h-[44px] px-5 py-2 font-mono text-xs font-bold"
             >
@@ -204,7 +204,7 @@ export default function LandingPage() {
             <GlowButton
               type="button"
               trigger="always"
-              colors={["#38BDF8", "#10B981"]}
+              colors={["#EF4444", "#FB7185"]}
               onClick={() => router.push("/plan/new")}
               className="min-h-[48px] px-7 py-3 font-mono text-[13px] font-bold"
             >
@@ -435,7 +435,7 @@ export default function LandingPage() {
                 <GlowButton
                   type="button"
                   trigger="always"
-                  colors={["#38BDF8", "#10B981"]}
+                  colors={["#EF4444", "#FB7185"]}
                   onClick={() => router.push("/pricing?intent=pro")}
                   className="min-h-[48px] w-full font-mono text-[13px] font-bold"
                 >
@@ -464,7 +464,7 @@ export default function LandingPage() {
             <GlowButton
               type="button"
               trigger="always"
-              colors={["#38BDF8", "#10B981"]}
+              colors={["#EF4444", "#FB7185"]}
               onClick={() => router.push("/plan/new")}
               className="min-h-[48px] px-7 py-3 font-mono text-[13px] font-bold"
             >

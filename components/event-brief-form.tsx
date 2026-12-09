@@ -394,7 +394,7 @@ export function EventBriefForm({
       type="submit"
       disabled={isSubmitting}
       trigger="always"
-      colors={["#38BDF8", "#10B981"]}
+      colors={["#EF4444", "#FB7185"]}
       className="min-h-[48px] w-full font-mono text-[13px] font-bold"
     >
       {isSubmitting ? (

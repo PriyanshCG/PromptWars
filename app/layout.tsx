@@ -9,6 +9,7 @@ import {
 import { MotionProvider } from "@/components/motion-provider";
 import { AccountProvider } from "@/lib/account";
 import { EventChatbot } from "@/components/chat/event-chatbot";
+import { NavigationProgress } from "@/components/navigation-progress";
 import "./globals.css";
 
 const bricolage = Bricolage_Grotesque({
@@ -76,6 +77,7 @@ export default function RootLayout({
       <body className="antialiased">
         <AccountProvider>
           <MotionProvider>
+            <NavigationProgress />
             {children}
             <EventChatbot />
           </MotionProvider>

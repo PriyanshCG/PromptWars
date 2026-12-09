@@ -36,3 +36,8 @@ All significant user instructions and key architectural prompts are logged here 
 ## Prompt: Print/PDF Budget Breakdown, Trio AI Voice Fix, Page Transitions, and Vercel Deployment Prep
 - **Purpose:** Add a Budget Breakdown section (actual categories, totals, reserve/remaining, per-guest cost) to the A4 Print/PDF report (`components/plan/result-view.tsx`, `app/globals.css`); fix the Trio AI Voice feature (`components/chat/event-chatbot.tsx` `[mic]` unmount bug, duplicate session guard, error handling, mobile fallback, live recording indicator); optimize Next.js package imports (`next.config.ts`) and add `vercel.json` for serverless function timeouts.
 - **Tools used:** `read_file`, `edit_file`, `write_file`, `run_command`.
+
+## Prompt: Continue — Finish Page Transition Polish
+- **Timestamp:** 2026-12-09 13:42
+- **Purpose:** Finish the in-progress navigation feedback work started alongside the page transitions task: add the global top navigation progress bar (`components/navigation-progress.tsx`, mounted in `app/layout.tsx` under `Suspense`) so internal route changes show an immediate loading indicator. Kept `npm run dev` on the stable webpack compiler because Turbopack failed to write its dev manifest in this OneDrive workspace.
+- **Tools used:** `read_file`, `edit_file`, `write_file`, `run_command`.

@@ -44,25 +44,36 @@ interface SpeechRecognitionEventLike {
   resultIndex: number;
   results: ArrayLike<SpeechRecognitionResultLike>;
 }
+interface SpeechRecognitionErrorEventLike {
+  error?: string;
+}
 interface SpeechRecognitionLike {
   continuous: boolean;
   interimResults: boolean;
   lang: string;
   onresult: ((ev: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((ev: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
+  abort?: () => void;
 }
 
 export function EventChatbot() {
   const prefersReduced = useReducedMotion();
   const mic = useMicrophone();
   const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const startingRef = useRef(false);
+  const hasSpeechRef = useRef(false);
+  const baseInputRef = useRef("");
+  const inputRef = useRef("");
+  const micStopRef = useRef(mic.stop);
+  micStopRef.current = mic.stop;
   const listRef = useRef<HTMLDivElement>(null);
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
+  inputRef.current = input;
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -90,17 +101,41 @@ export function EventChatbot() {
 
   useEffect(() => {
     return () => {
-      recRef.current?.stop();
-      mic.stop();
-    };
-  }, [mic]);
-
-  async function toggleMic() {
-    if (listening || mic.state === "live") {
+      recRef.current?.abort?.();
       recRef.current?.stop();
       recRef.current = null;
-      mic.stop();
-      setListening(false);
+      micStopRef.current();
+    };
+  }, []);
+
+  function stopVoiceSession() {
+    startingRef.current = false;
+    const rec = recRef.current;
+    recRef.current = null;
+    if (rec) {
+      try {
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        rec.stop();
+      } catch {
+        // Ignore stop errors
+      }
+    }
+    micStopRef.current();
+    setListening(false);
+  }
+
+  async function toggleMic() {
+    if (listening || recRef.current || startingRef.current) {
+      stopVoiceSession();
+      return;
+    }
+
+    if (typeof window === "undefined") return;
+
+    if (!window.isSecureContext) {
+      setErrorMsg("Voice input requires HTTPS or localhost.");
       return;
     }
 
@@ -110,43 +145,93 @@ export function EventChatbot() {
     };
     const SpeechCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
 
-    try {
-      await mic.start();
-    } catch {
-      setErrorMsg("Microphone permission denied.");
+    if (!SpeechCtor) {
+      setErrorMsg(
+        "Voice recognition isn't supported in this browser (try Chrome, Edge, or Safari). You can type your message instead."
+      );
       return;
     }
 
-    setListening(true);
+    startingRef.current = true;
+    hasSpeechRef.current = false;
     setErrorMsg(null);
 
-    if (SpeechCtor) {
-      const rec = new SpeechCtor();
-      rec.continuous = false;
-      rec.interimResults = true;
-      rec.lang = "en-IN";
-      rec.onresult = (ev) => {
-        let txt = "";
-        for (let i = 0; i < ev.results.length; i++) {
-          txt += ev.results[i][0]?.transcript ?? "";
-        }
-        if (txt.trim()) setInput(txt.trim().slice(0, 600));
-      };
-      rec.onerror = () => {
-        setListening(false);
-        mic.stop();
-      };
-      rec.onend = () => {
-        setListening(false);
-        mic.stop();
-      };
+    // Request mic permission / stream for visual VoiceBeam on desktop;
+    // if getUserMedia conflicts or isn't needed on mobile, SpeechRecognition still runs.
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isMobile) {
       try {
-        rec.start();
-        recRef.current = rec;
+        await mic.start();
       } catch {
-        setListening(false);
-        mic.stop();
+        // Check explicit permission denial via Permissions API or let SpeechRecognition report not-allowed
       }
+    }
+
+    // Guard in case user clicked stop while mic.start() was awaiting
+    if (!startingRef.current) {
+      micStopRef.current();
+      return;
+    }
+
+    const rec = new SpeechCtor();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = "en-IN";
+    baseInputRef.current = inputRef.current.trim();
+
+    rec.onresult = (ev) => {
+      let transcript = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        transcript += ev.results[i][0]?.transcript ?? "";
+      }
+      const cleaned = transcript.trim();
+      if (cleaned) {
+        hasSpeechRef.current = true;
+        const combined = baseInputRef.current
+          ? `${baseInputRef.current} ${cleaned}`
+          : cleaned;
+        setInput(combined.slice(0, 600));
+      }
+    };
+
+    rec.onerror = (ev) => {
+      const code = ev?.error ?? "unknown";
+      stopVoiceSession();
+      if (code === "not-allowed" || code === "service-not-allowed") {
+        setErrorMsg(
+          "Microphone permission denied. Please allow microphone access in your browser settings."
+        );
+      } else if (code === "audio-capture") {
+        setErrorMsg("No microphone detected. Check your audio input device.");
+      } else if (code === "no-speech") {
+        setErrorMsg("No speech detected. Try speaking closer to the mic.");
+      } else if (code === "network") {
+        setErrorMsg(
+          "Speech service network error. Check your connection or type your message."
+        );
+      } else if (code !== "aborted") {
+        setErrorMsg("Voice recognition stopped unexpectedly. Please try again.");
+      }
+    };
+
+    rec.onend = () => {
+      const captured = hasSpeechRef.current;
+      stopVoiceSession();
+      if (!captured) {
+        setErrorMsg((prev) =>
+          prev ?? "No speech detected. Click Voice and speak clearly, or type your message."
+        );
+      }
+    };
+
+    try {
+      rec.start();
+      recRef.current = rec;
+      startingRef.current = false;
+      setListening(true);
+    } catch {
+      stopVoiceSession();
+      setErrorMsg("Could not start voice recognition. Please try again.");
     }
   }
 
@@ -154,10 +239,8 @@ export function EventChatbot() {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
 
-    if (listening) {
-      recRef.current?.stop();
-      mic.stop();
-      setListening(false);
+    if (listening || recRef.current) {
+      stopVoiceSession();
     }
 
     const nextMessages: ChatMessage[] = [
@@ -318,6 +401,16 @@ export function EventChatbot() {
               }}
               className="border-t border-subtle p-3 space-y-2"
             >
+              {listening && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="flex items-center gap-2 rounded-md border border-accent/40 bg-accent-soft px-2.5 py-1 text-[11px] font-mono text-ink"
+                >
+                  <span className="h-2 w-2 rounded-full bg-danger animate-pulse" />
+                  <span>Listening… speak now (click Stop when done)</span>
+                </div>
+              )}
               <LibraryErrorBoundary fallback={chatInputField}>
                 <VoiceBeam
                   type="default"

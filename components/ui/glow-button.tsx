@@ -4,6 +4,7 @@
 // 200 more hand-made React components at https://studios.lou15.com/?ref=21st-code
 
 import * as React from "react"
+import Link from "next/link"
 
 export interface GlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   /** "always" loops the glow on its own. "hover" holds a still glow and plays while hovered or focused. */
@@ -12,6 +13,8 @@ export interface GlowButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   duration?: number
   /** The two highlight tints as hex: [blue, magenta]. */
   colors?: [string, string]
+  /** Optional href to render as a prefetched Next.js Link with the same glow pill styling. */
+  href?: string
 }
 
 const FRAMES = 163
@@ -206,12 +209,24 @@ const CSS = `
 `
 
 /** Black pill button whose rim carries soft white, blue and magenta lights that sweep round and settle. */
-export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(function GlowButton(
-  { trigger = "always", duration = 5.4, colors = ["#3b2cff", "#f050ff"], type = "button", className, children, ...props },
+export const GlowButton = React.forwardRef<
+  HTMLButtonElement | HTMLAnchorElement,
+  GlowButtonProps
+>(function GlowButton(
+  {
+    trigger = "always",
+    duration = 5.4,
+    colors = ["#3b2cff", "#f050ff"],
+    type = "button",
+    href,
+    className,
+    children,
+    ...props
+  },
   ref
 ) {
-  const local = React.useRef<HTMLButtonElement>(null)
-  React.useImperativeHandle(ref, () => local.current!)
+  const local = React.useRef<HTMLElement>(null)
+  React.useImperativeHandle(ref, () => local.current as HTMLButtonElement)
   const [blue, magenta] = colors
   const disabled = !!props.disabled
 
@@ -247,7 +262,8 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
     }
 
     function sync() {
-      const still = motion.matches || el!.disabled
+      const isDisabled = "disabled" in el! && Boolean((el as HTMLButtonElement).disabled)
+      const still = motion.matches || isDisabled
       const play = !still && visible && (trigger === "always" || hovered || stopAt < Infinity)
       if (still) frame = 0
       if (play && !raf) {
@@ -307,8 +323,9 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
     }
   }, [trigger, duration, blue, magenta, disabled])
 
-  return (
-    <button ref={local} type={type} className={className ? `glow-btn ${className}` : "glow-btn"} {...props}>
+  const classes = className ? `glow-btn ${className}` : "glow-btn"
+  const inner = (
+    <>
       <style>{CSS}</style>
       <span className="glow-fx" data-layer="haze" aria-hidden>
         <span className="glow-ring" />
@@ -320,6 +337,30 @@ export const GlowButton = React.forwardRef<HTMLButtonElement, GlowButtonProps>(f
         <span className="glow-ring" />
       </span>
       <span className="glow-label">{children}</span>
+    </>
+  )
+
+  if (href) {
+    return (
+      <Link
+        ref={local as React.RefObject<HTMLAnchorElement>}
+        href={href}
+        prefetch={true}
+        className={classes}
+      >
+        {inner}
+      </Link>
+    )
+  }
+
+  return (
+    <button
+      ref={local as React.RefObject<HTMLButtonElement>}
+      type={type}
+      className={classes}
+      {...props}
+    >
+      {inner}
     </button>
   )
 })

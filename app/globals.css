@@ -219,17 +219,60 @@
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
   html,
   body {
-    background: var(--color-print-bg) !important;
-    color: var(--color-print-ink) !important;
+    background: #ffffff !important;
+    color: #111827 !important;
     font-family: var(--font-body) !important;
     color-scheme: light;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   h1,
+  h2,
+  h3,
   .print-title {
     font-family: var(--font-display) !important;
+    color: #111827 !important;
+  }
+
+  .woven-bg,
+  .bg-canvas,
+  .bg-surface,
+  .bg-muted {
+    background: #ffffff !important;
+    background-image: none !important;
+  }
+
+  .stitched-card,
+  .spotlight-panel,
+  .patch-badge {
+    background: #ffffff !important;
+    border: 1px solid #d4d4d8 !important;
+    box-shadow: none !important;
+  }
+
+  .stitched-card::after,
+  .spotlight-panel::before {
+    display: none !important;
+  }
+
+  .text-ink {
+    color: #111827 !important;
+  }
+
+  .text-stone {
+    color: #4b5563 !important;
+  }
+
+  .border-subtle {
+    border-color: #d4d4d8 !important;
   }
 
   .no-print {
@@ -242,5 +285,6 @@
 
   .print-break-inside-avoid {
     break-inside: avoid;
+    page-break-inside: avoid;
   }
 }

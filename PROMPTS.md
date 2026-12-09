@@ -28,3 +28,11 @@ All significant user instructions and key architectural prompts are logged here 
 ## Prompt: Remove Speak notes / Improve with AI buttons, Vertical Agent Cards, Fix Devil's Advocate Error, Checklist Delete Button
 - **Purpose:** Remove the `Speak notes` and `Improve with AI` buttons from `components/event-brief-form.tsx`; redesign the 3 agent cards in `components/agents/agent-room.tsx` into tall vertical rectangular cards with bottom-anchored status badges; make Devil's Advocate validation and orchestration resilient against LLM output formatting variations (`lib/schemas.ts`, `lib/agents/orchestrator.ts`); add per-item delete buttons to the checklist in `components/plan/result-view.tsx`.
 - **Tools used:** `edit_file`, `write_file`, `run_command`.
+
+## Prompt: Speed Up and Smooth Out Page Transitions
+- **Purpose:** Add smooth 200ms compositor-only page enter transitions via `app/template.tsx`, instant dark-canvas fallback in `app/loading.tsx`, immediate Lenis scroll-to-top on route change, and background route prefetching in `components/motion-provider.tsx` so navigating between `/`, `/plan/new`, `/plan/run`, and `/pricing` is fast and smooth.
+- **Tools used:** `read_file`, `write_file`, `run_command`.
+
+## Prompt: Print/PDF Budget Breakdown, Trio AI Voice Fix, Page Transitions, and Vercel Deployment Prep
+- **Purpose:** Add a Budget Breakdown section (actual categories, totals, reserve/remaining, per-guest cost) to the A4 Print/PDF report (`components/plan/result-view.tsx`, `app/globals.css`); fix the Trio AI Voice feature (`components/chat/event-chatbot.tsx` `[mic]` unmount bug, duplicate session guard, error handling, mobile fallback, live recording indicator); optimize Next.js package imports (`next.config.ts`) and add `vercel.json` for serverless function timeouts.
+- **Tools used:** `read_file`, `edit_file`, `write_file`, `run_command`.

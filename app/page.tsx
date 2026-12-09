@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Sparkles } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { LibraryErrorBoundary } from "@/components/error-boundary";
@@ -94,7 +93,6 @@ const VALIDATOR_PATCHES = [
 ];
 
 export default function LandingPage() {
-  const router = useRouter();
   const prefersReduced = useReducedMotion();
   const { hydrated, isPro } = useAccount();
 
@@ -127,10 +125,9 @@ export default function LandingPage() {
             </Link>
             {hydrated && isPro && <Badge variant="success">Pro (demo)</Badge>}
             <GlowButton
-              type="button"
+              href="/plan/new"
               trigger="always"
               colors={["#38BDF8", "#10B981"]}
-              onClick={() => router.push("/plan/new")}
               className="hidden sm:inline-flex min-h-[44px] px-5 py-2 font-mono text-xs font-bold"
             >
               Use the Trio
@@ -202,10 +199,9 @@ export default function LandingPage() {
 
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <GlowButton
-              type="button"
+              href="/plan/new"
               trigger="always"
               colors={["#38BDF8", "#10B981"]}
-              onClick={() => router.push("/plan/new")}
               className="min-h-[48px] px-7 py-3 font-mono text-[13px] font-bold"
             >
               Use the Trio
@@ -433,10 +429,9 @@ export default function LandingPage() {
               </div>
               <div className="pt-6">
                 <GlowButton
-                  type="button"
+                  href="/pricing?intent=pro"
                   trigger="always"
                   colors={["#38BDF8", "#10B981"]}
-                  onClick={() => router.push("/pricing?intent=pro")}
                   className="min-h-[48px] w-full font-mono text-[13px] font-bold"
                 >
                   {isPro ? "Active on Pro (demo)" : "Upgrade to Pro (demo)"}
@@ -462,10 +457,9 @@ export default function LandingPage() {
               </p>
             </div>
             <GlowButton
-              type="button"
+              href="/plan/new"
               trigger="always"
               colors={["#38BDF8", "#10B981"]}
-              onClick={() => router.push("/plan/new")}
               className="min-h-[48px] px-7 py-3 font-mono text-[13px] font-bold"
             >
               Use the Trio

@@ -159,6 +159,19 @@ export function ResultView({
   }
 
   const perGuest = Math.round(result.input.budgetInr / result.input.guests);
+  const hasBudget =
+    Array.isArray(result.plan.budget) && result.plan.budget.length > 0;
+  const totalEstimatedBudget = result.plan.budget.reduce(
+    (sum, b) => sum + b.amount,
+    0
+  );
+  const reserveBudget = result.plan.budget
+    .filter((b) => b.isReserve)
+    .reduce((sum, b) => sum + b.amount, 0);
+  const remainingAfterAllocated = Math.max(
+    0,
+    result.input.budgetInr - (totalEstimatedBudget - reserveBudget)
+  );
   const maxBudgetAmount = Math.max(
     ...result.plan.budget.map((b) => b.amount),
     1
@@ -207,7 +220,7 @@ export function ResultView({
   return (
     <section aria-label="Event Plan Results" className="space-y-5">
       {/* Plan Health & Action Header */}
-      <SpotlightCard className="p-5 sm:p-6">
+      <SpotlightCard className="p-5 sm:p-6 print-break-inside-avoid">
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -429,7 +442,7 @@ export function ResultView({
         </TabsContent>
 
         {/* BUDGET TAB */}
-        <TabsContent value="budget">
+        <TabsContent value="budget" className="print:hidden">
           <SpotlightCard>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -727,6 +740,125 @@ export function ResultView({
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Dedicated A4 Print Sections: Run-of-Show (if another tab is active) + Budget Breakdown */}
+      {activeTab !== "schedule" && result.plan.schedule.length > 0 && (
+        <div className="hidden print:block print-break-inside-avoid rounded-xl border border-subtle p-5">
+          <div className="border-b border-subtle pb-3 mb-4">
+            <h3 className="font-display text-lg font-semibold text-ink">
+              Run-of-Show Timeline
+            </h3>
+            <p className="text-xs text-stone">
+              Verified non-overlapping blocks for {result.input.date}
+            </p>
+          </div>
+          <ol className="relative space-y-3 border-l-2 border-subtle pl-5">
+            {result.plan.schedule.map((item, idx) => (
+              <li
+                key={`print-sched-${item.start}-${idx}`}
+                className="relative print-break-inside-avoid"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-xs font-semibold text-accent tabular-nums">
+                      {item.start} to {item.end}
+                    </p>
+                    <p className="text-sm font-semibold text-ink">
+                      {item.title}
+                    </p>
+                  </div>
+                  <Badge variant="neutral">{item.owner}</Badge>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+
+      {hasBudget && (
+        <div className="hidden print:block print-break-inside-avoid rounded-xl border border-subtle p-5">
+          <div className="flex items-start justify-between gap-4 border-b border-subtle pb-3 mb-4">
+            <div>
+              <h3 className="font-display text-lg font-semibold text-ink">
+                Budget Breakdown
+              </h3>
+              <p className="text-xs text-stone">
+                Actual planned allocations for{" "}
+                {result.input.guests.toLocaleString("en-IN")} guests (
+                {formatINR(perGuest)} per guest)
+              </p>
+            </div>
+            <div className="text-right tabular-nums">
+              <p className="font-mono text-[11px] uppercase text-stone">
+                Total Estimated Budget
+              </p>
+              <p className="font-display text-lg font-bold text-ink">
+                {formatINR(totalEstimatedBudget)}
+              </p>
+            </div>
+          </div>
+
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-subtle font-mono text-[11px] uppercase text-stone">
+                <th className="py-2 pr-3">Category</th>
+                <th className="py-2 pr-3">Rationale</th>
+                <th className="py-2 pr-3 text-right">Share</th>
+                <th className="py-2 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {result.plan.budget.map((cat, idx) => (
+                <tr
+                  key={`print-budget-${cat.category}-${idx}`}
+                  className="border-b border-subtle/60 print-break-inside-avoid"
+                >
+                  <td className="py-2 pr-3 font-semibold text-ink">
+                    {cat.category}
+                    {cat.isReserve ? " (Reserve)" : ""}
+                  </td>
+                  <td className="py-2 pr-3 text-stone">{cat.rationale}</td>
+                  <td className="py-2 pr-3 text-right tabular-nums text-stone">
+                    {cat.percent.toFixed(1)}%
+                  </td>
+                  <td className="py-2 text-right font-semibold tabular-nums text-ink">
+                    {formatINR(cat.amount)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-4 grid grid-cols-3 gap-3 border-t border-subtle pt-3 text-xs tabular-nums">
+            <div>
+              <span className="font-mono text-[11px] uppercase text-stone block">
+                Total Estimated
+              </span>
+              <span className="font-semibold text-ink">
+                {formatINR(totalEstimatedBudget)}
+              </span>
+            </div>
+            <div>
+              <span className="font-mono text-[11px] uppercase text-stone block">
+                Cost Per Guest
+              </span>
+              <span className="font-semibold text-ink">
+                {formatINR(perGuest)}
+              </span>
+            </div>
+            <div>
+              <span className="font-mono text-[11px] uppercase text-stone block">
+                {reserveBudget > 0 ? "Reserve / Remaining" : "Remaining Budget"}
+              </span>
+              <span className="font-semibold text-ink">
+                {formatINR(
+                  reserveBudget > 0 ? reserveBudget : remainingAfterAllocated
+                )}
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

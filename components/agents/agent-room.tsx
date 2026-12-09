@@ -221,8 +221,8 @@ export function AgentRoom({
         </Badge>
       </div>
 
-      {/* 3 Agent Character Cards with BotAvatar (56px, plastic) + BorderBeam */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      {/* 3 Vertical Agent Character Cards with BotAvatar (56px, plastic) & Bottom Status */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {agents.map((agentKey, idx) => {
           const meta = AGENT_META[agentKey];
           const state = getLatestStatus(events, agentKey);
@@ -237,7 +237,7 @@ export function AgentRoom({
 
           const cardInner = (
             <div
-              className={`stitched-card ${meta.stitchClass} relative h-full p-4 transition-colors ${
+              className={`stitched-card ${meta.stitchClass} relative flex h-full min-h-[256px] flex-col p-5 transition-colors ${
                 isActive
                   ? "border-accent"
                   : state.status === "rejected"
@@ -247,45 +247,50 @@ export function AgentRoom({
                   : ""
               }`}
             >
-              <div className="flex h-full flex-col justify-between gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3">
-                    <LibraryErrorBoundary
-                      fallback={
-                        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-bold text-ink">
-                          {meta.name[0]}
-                        </div>
-                      }
-                    >
-                      <BotAvatar
-                        type={meta.avatarType}
-                        color={meta.avatarColor}
-                        shading="plastic"
-                        face={agentKey === "devils_advocate" ? "mouth" : "eyes"}
-                        state={avatarState}
-                        size={56}
-                        seed={meta.seed}
-                        theme="dark"
-                      />
-                    </LibraryErrorBoundary>
-                    <div>
-                      <p className="font-mono text-[13px] font-bold text-ink">
-                        {meta.name}
-                      </p>
-                      <p className="font-body text-xs text-stone">{meta.role}</p>
+              {/* Top: Avatar */}
+              <div className="mb-3.5">
+                <LibraryErrorBoundary
+                  fallback={
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-muted text-sm font-bold text-ink">
+                      {meta.name[0]}
                     </div>
-                  </div>
-                  <StatusBadge status={state.status} orbState={meta.orbState} />
-                </div>
-                <p className="font-body text-xs leading-relaxed text-stone">
-                  {state.message || meta.idleHint}
+                  }
+                >
+                  <BotAvatar
+                    type={meta.avatarType}
+                    color={meta.avatarColor}
+                    shading="plastic"
+                    face={agentKey === "devils_advocate" ? "mouth" : "eyes"}
+                    state={avatarState}
+                    size={56}
+                    seed={meta.seed}
+                    theme="dark"
+                  />
+                </LibraryErrorBoundary>
+              </div>
+
+              {/* Below avatar: Name & Role */}
+              <div className="mb-2.5">
+                <p className="font-mono text-sm font-bold text-ink">
+                  {meta.name}
                 </p>
+                <p className="font-body text-xs text-stone">{meta.role}</p>
+              </div>
+
+              {/* Middle: Description */}
+              <p className="font-body text-xs leading-relaxed text-stone">
+                {state.message || meta.idleHint}
+              </p>
+
+              {/* Bottom: Status Badge anchored with mt-auto */}
+              <div className="mt-auto pt-4">
+                <StatusBadge status={state.status} orbState={meta.orbState} />
               </div>
             </div>
           );
 
           return (
-            <div key={agentKey} className="relative">
+            <div key={agentKey} className="relative h-full">
               <LibraryErrorBoundary fallback={cardInner}>
                 <BorderBeam
                   size="sm"
@@ -301,9 +306,9 @@ export function AgentRoom({
               {idx < agents.length - 1 && isRunning && (
                 <div
                   aria-hidden="true"
-                  className="hidden sm:flex absolute -right-2.5 top-1/2 z-10 -translate-y-1/2 h-5 w-5 items-center justify-center rounded-full border border-subtle bg-surface text-stone"
+                  className="hidden lg:flex absolute -right-3 top-1/2 z-10 -translate-y-1/2 h-6 w-6 items-center justify-center rounded-full border border-subtle bg-surface text-stone"
                 >
-                  <ArrowRight className="h-3 w-3" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </div>
               )}
             </div>

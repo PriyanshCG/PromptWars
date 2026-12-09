@@ -291,7 +291,7 @@ export async function generateStructuredJson<T>({
 }: {
   systemPrompt: string;
   userPrompt: string;
-  schema: z.ZodType<T>;
+  schema: z.ZodType<T, z.ZodTypeDef, any>;
   temperature?: number;
   timeoutMs?: number;
 }): Promise<T> {

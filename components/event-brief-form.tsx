@@ -9,10 +9,6 @@ import {
   Sparkles,
   ChevronDown,
   Wand2,
-  Mic,
-  Square,
-  Check,
-  X,
   GraduationCap,
   Hammer,
   Cake,
@@ -707,13 +703,7 @@ export function EventBriefForm({
                 colorVariant="colorful"
                 theme="dark"
                 stream={mic.stream}
-                level={
-                  isPolishing
-                    ? 0.75
-                    : voiceState === "listening"
-                    ? 0.55
-                    : 0
-                }
+                level={isPolishing ? 0.75 : voiceState === "listening" ? 0.55 : 0}
                 idle={voiceState === "listening" ? 0.42 : 0}
                 active={voiceState === "listening" || isPolishing}
                 strength={voiceState === "listening" || isPolishing ? 1 : 0}
@@ -722,113 +712,6 @@ export function EventBriefForm({
                 {notesBox}
               </VoiceBeam>
             </LibraryErrorBoundary>
-
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <Button
-                type="button"
-                size="sm"
-                variant={voiceState === "listening" ? "default" : "outline"}
-                onClick={() => void handleToggleVoice()}
-                disabled={isSubmitting}
-                className="min-h-[44px]"
-              >
-                {voiceState === "listening" ? (
-                  <>
-                    <Square className="h-3 w-3" />
-                    Stop
-                  </>
-                ) : (
-                  <>
-                    <Mic className="h-3.5 w-3.5 text-accent" />
-                    Speak notes
-                  </>
-                )}
-              </Button>
-
-              <Button
-                type="button"
-                size="sm"
-                variant="secondary"
-                disabled={
-                  isSubmitting || isPolishing || notes.trim().length < 10
-                }
-                onClick={() => void handlePolishNotes()}
-                className="min-h-[44px]"
-              >
-                {isPolishing ? (
-                  <>
-                    <LibraryErrorBoundary
-                      fallback={<Sparkles className="h-3.5 w-3.5 animate-pulse" />}
-                    >
-                      <ThinkingOrb size={20} state="composing" theme="dark" />
-                    </LibraryErrorBoundary>
-                    Improving…
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-3.5 w-3.5 text-accent" />
-                    Improve with AI
-                  </>
-                )}
-              </Button>
-            </div>
-
-            <div aria-live="polite" className="space-y-1 text-xs">
-              {voiceStatusMsg && (
-                <p
-                  className={
-                    voiceState === "denied" || voiceState === "error"
-                      ? "text-danger"
-                      : "text-stone"
-                  }
-                >
-                  {voiceStatusMsg}
-                </p>
-              )}
-              {polishError && <p className="text-danger">{polishError}</p>}
-              <p className="text-stone">
-                Voice is transcribed by your browser&apos;s speech service.
-              </p>
-            </div>
-
-            {polishPreview && (
-              <div className="rounded-xl border border-accent/40 bg-accent-soft p-3.5 space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-accent">
-                    Suggested rewrite
-                  </span>
-                  <span className="text-xs text-stone tabular-nums">
-                    {polishPreview.length}/600
-                  </span>
-                </div>
-                <p className="text-xs leading-relaxed text-ink">
-                  {polishPreview}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="default"
-                    onClick={() => {
-                      setNotes(polishPreview);
-                      setPolishPreview(null);
-                    }}
-                  >
-                    <Check className="h-3.5 w-3.5" />
-                    Use this
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setPolishPreview(null)}
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    Keep mine
-                  </Button>
-                </div>
-              </div>
-            )}
 
             {fieldErrors.notes && (
               <p className="text-xs font-medium text-danger" role="alert">

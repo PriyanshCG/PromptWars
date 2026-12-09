@@ -134,17 +134,21 @@ export type ChecklistItem = z.infer<typeof ChecklistItemSchema>;
 export type WorkhorseOutput = z.infer<typeof WorkhorseOutputSchema>;
 
 export const DevilsAdvocateIssueSchema = z.object({
-  severity: z.enum(["high", "medium", "low"]),
-  area: z.enum(["schedule", "budget", "checklist", "logistics"]),
-  description: z.string().min(5),
-  suggestedFix: z.string().min(5),
+  severity: z.enum(["high", "medium", "low"]).catch("medium"),
+  area: z.string().min(2).catch("logistics"),
+  description: z.string().min(3),
+  suggestedFix: z.string().min(3),
 });
 
 export const DevilsAdvocateOutputSchema = z.object({
   verdict: z.enum(["approve", "reject"]),
-  summary: z.string().min(5),
-  issues: z.array(DevilsAdvocateIssueSchema),
-  residualRisks: z.array(z.string().min(4)).min(2).max(3),
+  summary: z.string().min(3),
+  issues: z.array(DevilsAdvocateIssueSchema).default([]),
+  residualRisks: z
+    .array(z.string().min(2))
+    .min(1)
+    .max(5)
+    .default(["Confirm vendor availability and weather backup."]),
 });
 
 export type DevilsAdvocateIssue = z.infer<typeof DevilsAdvocateIssueSchema>;

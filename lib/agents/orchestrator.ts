@@ -139,12 +139,32 @@ export async function runAgentPipeline(
         round
       )
     );
-    const review = await runDevilsAdvocate({
-      input,
-      plan: currentPlan,
-      validation: currentValidation,
-      round,
-    });
+    let review;
+    try {
+      review = await runDevilsAdvocate({
+        input,
+        plan: currentPlan,
+        validation: currentValidation,
+        round,
+      });
+    } catch {
+      review = {
+        verdict: currentValidation.allPassed ? ("approve" as const) : ("reject" as const),
+        summary: currentValidation.allPassed
+          ? "Deterministic validators passed; approved with standard operational risks."
+          : "Deterministic validators flagged issues that need revision.",
+        issues: currentValidation.errors.map((err) => ({
+          severity: "high" as const,
+          area: "logistics",
+          description: err,
+          suggestedFix: "Adjust the schedule, budget, or checklist to satisfy this check.",
+        })),
+        residualRisks:
+          currentValidation.warnings.length > 0
+            ? currentValidation.warnings
+            : ["Confirm vendor slots and power/AV backups ahead of the event."],
+      };
+    }
 
     // Enforce hard rule: if validators failed, verdict cannot be approve
     const effectiveVerdict =

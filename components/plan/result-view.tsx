@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   FileCheck2,
   Lock,
+  Trash2,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -93,6 +94,7 @@ export function ResultView({
   const [copied, setCopied] = useState(false);
   const [showUpgradeHint, setShowUpgradeHint] = useState(false);
   const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
+  const [deletedMap, setDeletedMap] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     try {
@@ -102,10 +104,34 @@ export function ResultView({
       } else {
         setCheckedMap({});
       }
+      const savedDeleted = localStorage.getItem(
+        `agent-trio-deleted-${result.id}`
+      );
+      if (savedDeleted) {
+        setDeletedMap(JSON.parse(savedDeleted) as Record<string, boolean>);
+      } else {
+        setDeletedMap({});
+      }
     } catch {
       setCheckedMap({});
+      setDeletedMap({});
     }
   }, [result.id]);
+
+  function deleteChecklistItem(key: string) {
+    setDeletedMap((prev) => {
+      const next = { ...prev, [key]: true };
+      try {
+        localStorage.setItem(
+          `agent-trio-deleted-${result.id}`,
+          JSON.stringify(next)
+        );
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }
 
   function toggleCheck(key: string) {
     setCheckedMap((prev) => {
@@ -157,20 +183,25 @@ export function ResultView({
       Array<{ item: (typeof result.plan.checklist)[number]; index: number }>
     >();
     result.plan.checklist.forEach((item, index) => {
+      if (deletedMap[`${result.id}-${index}`]) return;
       const dueKey = item.due.trim() || "General";
       const list = groups.get(dueKey) ?? [];
       list.push({ item, index });
       groups.set(dueKey, list);
     });
     return Array.from(groups.entries());
-  }, [result.plan.checklist]);
+  }, [result.plan.checklist, result.id, deletedMap]);
 
+  const activeChecklistItems = result.plan.checklist.filter(
+    (_, idx) => !deletedMap[`${result.id}-${idx}`]
+  );
   const completedCount = result.plan.checklist.filter(
-    (_, idx) => checkedMap[`${result.id}-${idx}`]
+    (_, idx) =>
+      !deletedMap[`${result.id}-${idx}`] && checkedMap[`${result.id}-${idx}`]
   ).length;
   const checklistRatio =
-    result.plan.checklist.length > 0
-      ? completedCount / result.plan.checklist.length
+    activeChecklistItems.length > 0
+      ? completedCount / activeChecklistItems.length
       : 0;
 
   return (
@@ -335,7 +366,7 @@ export function ResultView({
           <TabsTrigger value="checklist">
             <span className="inline-flex items-center gap-1.5">
               <ListChecks className="h-3.5 w-3.5" />
-              Checklist ({completedCount}/{result.plan.checklist.length})
+              Checklist ({completedCount}/{activeChecklistItems.length})
             </span>
           </TabsTrigger>
           <TabsTrigger value="review">
@@ -479,7 +510,7 @@ export function ResultView({
                   </p>
                 </div>
                 <Badge variant="neutral" className="tabular-nums">
-                  {completedCount} of {result.plan.checklist.length} done
+                  {completedCount} of {activeChecklistItems.length} done
                 </Badge>
               </div>
               <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -499,46 +530,56 @@ export function ResultView({
                       const checkKey = `${result.id}-${index}`;
                       const isChecked = Boolean(checkedMap[checkKey]);
                       return (
-                        <label
+                        <div
                           key={checkKey}
-                          className={`flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
+                          className={`flex min-h-[44px] items-start gap-3 rounded-lg border p-3 transition-colors ${
                             isChecked
                               ? "border-subtle bg-canvas opacity-75"
                               : "border-subtle bg-surface hover:border-ink/25"
                           }`}
                         >
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => toggleCheck(checkKey)}
-                            className="mt-0.5 h-4 w-4 rounded border-subtle accent-accent"
-                          />
-                          <div className="flex-1 space-y-1">
-                            <p
-                              className={`text-sm font-medium ${
-                                isChecked
-                                  ? "line-through text-stone"
-                                  : "text-ink"
-                              }`}
-                            >
-                              {item.title}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge variant="neutral">{item.category}</Badge>
-                              <Badge
-                                variant={
-                                  item.priority === "high"
-                                    ? "danger"
-                                    : item.priority === "medium"
-                                    ? "warning"
-                                    : "neutral"
-                                }
+                          <label className="flex flex-1 cursor-pointer items-start gap-3">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => toggleCheck(checkKey)}
+                              className="mt-0.5 h-4 w-4 rounded border-subtle accent-accent"
+                            />
+                            <div className="flex-1 space-y-1">
+                              <p
+                                className={`text-sm font-medium ${
+                                  isChecked
+                                    ? "line-through text-stone"
+                                    : "text-ink"
+                                }`}
                               >
-                                {item.priority}
-                              </Badge>
+                                {item.title}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant="neutral">{item.category}</Badge>
+                                <Badge
+                                  variant={
+                                    item.priority === "high"
+                                      ? "danger"
+                                      : item.priority === "medium"
+                                      ? "warning"
+                                      : "neutral"
+                                  }
+                                >
+                                  {item.priority}
+                                </Badge>
+                              </div>
                             </div>
-                          </div>
-                        </label>
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => deleteChecklistItem(checkKey)}
+                            aria-label={`Delete ${item.title}`}
+                            className="no-print inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-stone hover:bg-danger-soft hover:text-danger transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
                       );
                     })}
                   </div>

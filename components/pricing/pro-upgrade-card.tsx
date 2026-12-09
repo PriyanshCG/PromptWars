@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, ArrowRight, Sparkles } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Badge } from "@/components/ui/badge";
@@ -41,6 +41,7 @@ export function ProUpgradeCard({
   onStartUpgrade: () => void;
   onDowngrade: () => void;
 }) {
+  const router = useRouter();
   const upgradeButtonRef = useRef<HTMLButtonElement>(null);
   const [useWave, setUseWave] = useState(false);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
@@ -77,7 +78,7 @@ export function ProUpgradeCard({
       <BotAvatar
         type="clover"
         hat="crown"
-        color="#EF4444"
+        color="#F4A62A"
         shading="plastic"
         size={72}
         seed={0.5}
@@ -166,13 +167,16 @@ export function ProUpgradeCard({
       </div>
 
       <div className="space-y-2 pt-4">
-        <Link
-          href="/plan/new"
-          className="inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 font-mono text-xs font-bold text-accent-ink transition-colors hover:bg-accent-hover"
+        <GlowButton
+          type="button"
+          trigger="always"
+          colors={["#38BDF8", "#10B981"]}
+          onClick={() => router.push("/plan/new")}
+          className="min-h-[48px] w-full font-mono text-[13px] font-bold"
         >
           Plan event
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+          <ArrowRight className="h-4 w-4" />
+        </GlowButton>
 
         {!confirmSwitch ? (
           <button
@@ -215,7 +219,7 @@ export function ProUpgradeCard({
       ref={upgradeButtonRef}
       type="button"
       trigger="always"
-      colors={["#EF4444", "#FB7185"]}
+      colors={["#38BDF8", "#10B981"]}
       onClick={onStartUpgrade}
       className="min-h-[48px] w-full font-mono text-[13px] font-bold"
     >

@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   Calendar,
-  IndianRupee,
+  Clock,
   Users,
   Sparkles,
   ChevronDown,
@@ -13,13 +13,17 @@ import {
   Square,
   Check,
   X,
+  GraduationCap,
+  Hammer,
+  Cake,
+  Cpu,
+  Briefcase,
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useMicrophone } from "voice-glow";
 import { Button } from "@/components/ui/button";
 import { GlowButton } from "@/components/ui/glow-button";
 import { Input } from "@/components/ui/input";
-import { SpotlightCard } from "@/components/magic/spotlight-card";
 import { LibraryErrorBoundary } from "@/components/error-boundary";
 import {
   EventInputSchema,
@@ -27,7 +31,7 @@ import {
   type EventInput,
 } from "@/lib/schemas";
 import { getSampleEventInput } from "@/lib/sample-plan";
-import { formatINR } from "@/lib/utils";
+import { CURRENCY_META, formatCurrency, type CurrencyCode } from "@/lib/utils";
 
 const VoiceBeam = dynamic(
   () => import("voice-glow").then((m) => m.VoiceBeam),
@@ -38,12 +42,37 @@ const ThinkingOrb = dynamic(
   { ssr: false }
 );
 
-const EVENT_SUGGESTIONS = [
-  "College Fest",
-  "Tech Workshop",
-  "Birthday Party",
-  "Hackathon",
-  "Housewarming",
+const EVENT_CARDS = [
+  {
+    title: "College Fest",
+    subtitle: "Multi-zone campus schedule",
+    icon: GraduationCap,
+  },
+  {
+    title: "Workshop",
+    subtitle: "Hands-on tables & sprints",
+    icon: Hammer,
+  },
+  {
+    title: "Birthday Party",
+    subtitle: "Hospitality & dining flow",
+    icon: Cake,
+  },
+  {
+    title: "Tech Conference",
+    subtitle: "Keynotes, tracks & check-in",
+    icon: Cpu,
+  },
+  {
+    title: "Corporate Retreat",
+    subtitle: "Offsite sessions & logistics",
+    icon: Briefcase,
+  },
+  {
+    title: "Community Meetup",
+    subtitle: "Compact networking format",
+    icon: Users,
+  },
 ];
 
 type VoiceUiState = "idle" | "listening" | "denied" | "unsupported" | "error";
@@ -95,8 +124,17 @@ export function EventBriefForm({
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const autoStopTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [eventType, setEventType] = useState(initialValues?.eventType ?? "");
+  const [eventType, setEventType] = useState(
+    initialValues?.eventType ?? "College Fest"
+  );
   const [date, setDate] = useState(initialValues?.date ?? today);
+  const [startTime, setStartTime] = useState(
+    initialValues?.startTime ?? "09:00"
+  );
+  const [endTime, setEndTime] = useState(initialValues?.endTime ?? "17:30");
+  const [currency, setCurrency] = useState<CurrencyCode>(
+    (initialValues?.currency as CurrencyCode) ?? "INR"
+  );
   const [budgetInr, setBudgetInr] = useState(
     initialValues?.budgetInr ? String(initialValues.budgetInr) : "50000"
   );
@@ -104,12 +142,11 @@ export function EventBriefForm({
     initialValues?.guests ? String(initialValues.guests) : "80"
   );
   const [showOptional, setShowOptional] = useState(
-    Boolean(initialValues?.venueType || initialValues?.startTime)
+    Boolean(initialValues?.venueType)
   );
   const [venueType, setVenueType] = useState<EventInput["venueType"]>(
     initialValues?.venueType ?? ""
   );
-  const [startTime, setStartTime] = useState(initialValues?.startTime ?? "");
   const [notes, setNotes] = useState(initialValues?.notes ?? "");
   const [interimText, setInterimText] = useState("");
   const [voiceState, setVoiceState] = useState<VoiceUiState>("idle");
@@ -127,20 +164,7 @@ export function EventBriefForm({
     numericBudget > 0 && numericGuests > 0
       ? Math.round(numericBudget / numericGuests)
       : 0;
-
-  const formValid = useMemo(
-    () =>
-      EventInputSchema.safeParse({
-        eventType,
-        date,
-        budgetInr,
-        guests,
-        venueType,
-        startTime,
-        notes,
-      }).success,
-    [eventType, date, budgetInr, guests, venueType, startTime, notes]
-  );
+  const currencyMeta = CURRENCY_META[currency];
 
   const stopVoiceCapture = useCallback(() => {
     if (autoStopTimerRef.current) {
@@ -160,7 +184,6 @@ export function EventBriefForm({
     setVoiceState((prev) => (prev === "listening" ? "idle" : prev));
   }, [mic]);
 
-  // Cleanup on unmount and route changes
   useEffect(() => {
     const onPageHide = () => stopVoiceCapture();
     window.addEventListener("pagehide", onPageHide);
@@ -176,10 +199,12 @@ export function EventBriefForm({
     const sample = getSampleEventInput();
     setEventType(sample.eventType);
     setDate(sample.date);
+    setStartTime(sample.startTime || "09:30");
+    setEndTime("17:30");
+    setCurrency("INR");
     setBudgetInr(String(sample.budgetInr));
     setGuests(String(sample.guests));
     setVenueType(sample.venueType);
-    setStartTime(sample.startTime);
     setNotes(sample.notes);
     setPolishPreview(null);
     setPolishError(null);
@@ -256,17 +281,16 @@ export function EventBriefForm({
       if (code === "not-allowed" || code === "service-not-allowed") {
         setVoiceState("denied");
         setVoiceStatusMsg("Microphone permission was denied.");
+        stopVoiceCapture();
       } else if (code === "audio-capture") {
         setVoiceState("error");
         setVoiceStatusMsg("No microphone found on this device.");
+        stopVoiceCapture();
       } else if (code === "network") {
         setVoiceState("error");
         setVoiceStatusMsg("Browser speech service network error.");
-      } else {
-        setVoiceState("error");
-        setVoiceStatusMsg("Voice recognition stopped unexpectedly.");
+        stopVoiceCapture();
       }
-      stopVoiceCapture();
     };
 
     rec.onend = () => {
@@ -277,10 +301,7 @@ export function EventBriefForm({
     try {
       rec.start();
       recognitionRef.current = rec;
-      setVoiceState("listening");
-      setVoiceStatusMsg("Listening… speak your event requirements.");
 
-      // Auto-stop after 60 seconds
       autoStopTimerRef.current = setTimeout(() => {
         stopVoiceCapture();
         setVoiceStatusMsg("Stopped automatically after 60 seconds.");
@@ -307,7 +328,7 @@ export function EventBriefForm({
           notes,
           eventType: eventType.trim() || undefined,
           guests: numericGuests > 0 ? numericGuests : undefined,
-          budget: numericBudget >= 500 ? numericBudget : undefined,
+          budget: numericBudget >= 10 ? numericBudget : undefined,
         }),
       });
 
@@ -339,9 +360,11 @@ export function EventBriefForm({
       eventType,
       date,
       budgetInr,
+      currency,
       guests,
       venueType,
       startTime,
+      endTime,
       notes,
     });
 
@@ -394,7 +417,7 @@ export function EventBriefForm({
       type="submit"
       disabled={isSubmitting}
       trigger="always"
-      colors={["#EF4444", "#FB7185"]}
+      colors={["#38BDF8", "#10B981"]}
       className="min-h-[48px] w-full font-mono text-[13px] font-bold"
     >
       {isSubmitting ? (
@@ -439,45 +462,65 @@ export function EventBriefForm({
           </Button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="space-y-5 font-body">
-          {/* Event Type */}
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6 font-body">
+          {/* 6 Event Type Cards + Custom Input */}
+          <div className="space-y-3">
             <label
               htmlFor="eventType"
               className="block font-mono text-[13px] font-bold text-ink"
             >
-              What are you planning? <span className="text-accent">*</span>
+              Event type <span className="text-accent">*</span>
             </label>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {EVENT_CARDS.map((card) => {
+                const Icon = card.icon;
+                const active =
+                  eventType.trim().toLowerCase() === card.title.toLowerCase();
+                return (
+                  <button
+                    key={card.title}
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => setEventType(card.title)}
+                    className={`flex flex-col items-start gap-1.5 rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                      active
+                        ? "border-accent bg-accent-soft"
+                        : "border-subtle bg-canvas hover:border-ink/30"
+                    }`}
+                  >
+                    <div className="flex w-full items-center justify-between">
+                      <Icon
+                        className={`h-4 w-4 ${
+                          active ? "text-accent" : "text-stone"
+                        }`}
+                      />
+                      <span
+                        className={`h-2.5 w-2.5 rounded-full border ${
+                          active
+                            ? "border-accent bg-accent"
+                            : "border-subtle bg-transparent"
+                        }`}
+                      />
+                    </div>
+                    <p className="text-sm font-semibold text-ink">
+                      {card.title}
+                    </p>
+                    <p className="text-xs text-stone">{card.subtitle}</p>
+                  </button>
+                );
+              })}
+            </div>
+
             <Input
               id="eventType"
               name="eventType"
-              placeholder="e.g. College Tech Fest, 25th Birthday Dinner, AI Workshop"
+              placeholder="Or type any custom event type…"
               value={eventType}
               onChange={(e) => setEventType(e.target.value)}
               disabled={isSubmitting}
               aria-invalid={Boolean(fieldErrors.eventType)}
             />
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {EVENT_SUGGESTIONS.map((suggestion) => {
-                const active =
-                  eventType.trim().toLowerCase() === suggestion.toLowerCase();
-                return (
-                  <button
-                    key={suggestion}
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => setEventType(suggestion)}
-                    className={`min-h-[44px] rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                      active
-                        ? "border-accent bg-accent-soft text-accent"
-                        : "border-subtle bg-canvas text-stone hover:border-ink/30 hover:text-ink"
-                    }`}
-                  >
-                    {suggestion}
-                  </button>
-                );
-              })}
-            </div>
             {fieldErrors.eventType && (
               <p className="text-xs font-medium text-danger" role="alert">
                 {fieldErrors.eventType}
@@ -485,7 +528,7 @@ export function EventBriefForm({
             )}
           </div>
 
-          {/* Date, Budget, Guests */}
+          {/* Date, Start Time, End Time */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <label
@@ -493,7 +536,7 @@ export function EventBriefForm({
                 className="flex items-center gap-1.5 font-mono text-[13px] font-bold text-ink"
               >
                 <Calendar className="h-3.5 w-3.5 text-stone" />
-                Event Date <span className="text-accent">*</span>
+                Event date <span className="text-accent">*</span>
               </label>
               <Input
                 id="eventDate"
@@ -514,22 +557,81 @@ export function EventBriefForm({
 
             <div className="space-y-1.5">
               <label
-                htmlFor="budgetInr"
+                htmlFor="startTime"
                 className="flex items-center gap-1.5 font-mono text-[13px] font-bold text-ink"
               >
-                <IndianRupee className="h-3.5 w-3.5 text-stone" />
-                Budget (INR) <span className="text-accent">*</span>
+                <Clock className="h-3.5 w-3.5 text-stone" />
+                Start time
+              </label>
+              <Input
+                id="startTime"
+                type="time"
+                value={startTime}
+                disabled={isSubmitting}
+                onChange={(e) => setStartTime(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.startTime)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="endTime"
+                className="flex items-center gap-1.5 font-mono text-[13px] font-bold text-ink"
+              >
+                <Clock className="h-3.5 w-3.5 text-stone" />
+                End time
+              </label>
+              <Input
+                id="endTime"
+                type="time"
+                value={endTime}
+                disabled={isSubmitting}
+                onChange={(e) => setEndTime(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.endTime)}
+              />
+            </div>
+          </div>
+
+          {/* Total Budget (with Currency selector) & Guests */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="currency"
+                className="block font-mono text-[13px] font-bold text-ink"
+              >
+                Currency
+              </label>
+              <select
+                id="currency"
+                value={currency}
+                disabled={isSubmitting}
+                onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
+                className="flex min-h-[44px] w-full rounded-lg border border-subtle bg-surface px-3.5 py-2 text-sm text-ink"
+              >
+                <option value="INR">INR (₹)</option>
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="budgetInr"
+                className="block font-mono text-[13px] font-bold text-ink"
+              >
+                Total budget <span className="text-accent">*</span>
               </label>
               <div className="relative">
                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-stone">
-                  ₹
+                  {currencyMeta.symbol}
                 </span>
                 <Input
                   id="budgetInr"
                   name="budgetInr"
                   type="number"
-                  min={500}
-                  step={500}
+                  min={currencyMeta.min}
+                  step={currencyMeta.step}
                   value={budgetInr}
                   disabled={isSubmitting}
                   onChange={(e) => setBudgetInr(e.target.value)}
@@ -537,10 +639,11 @@ export function EventBriefForm({
                   aria-invalid={Boolean(fieldErrors.budgetInr)}
                 />
               </div>
-              {numericBudget >= 500 && (
+              {numericBudget > 0 && (
                 <p className="text-xs text-stone tabular-nums">
-                  {formatINR(numericBudget)}
-                  {perGuest > 0 && ` (~${formatINR(perGuest)}/guest)`}
+                  {formatCurrency(numericBudget, currency)}
+                  {perGuest > 0 &&
+                    ` (~${formatCurrency(perGuest, currency)}/guest)`}
                 </p>
               )}
               {fieldErrors.budgetInr && (
@@ -556,7 +659,7 @@ export function EventBriefForm({
                 className="flex items-center gap-1.5 font-mono text-[13px] font-bold text-ink"
               >
                 <Users className="h-3.5 w-3.5 text-stone" />
-                Guests <span className="text-accent">*</span>
+                Number of guests <span className="text-accent">*</span>
               </label>
               <Input
                 id="guests"
@@ -578,7 +681,7 @@ export function EventBriefForm({
             </div>
           </div>
 
-          {/* 1) NOTES FOR THE TEAM + VOICEBEAM + TOOLBAR */}
+          {/* NOTES FOR THE TEAM + DITHERED VOICEBEAM + TOOLBAR */}
           <div className="space-y-2.5 border-t border-subtle pt-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
@@ -588,7 +691,7 @@ export function EventBriefForm({
                 >
                   Notes for the team
                 </label>
-                <span className="font-hand text-base text-workhorse -rotate-2">
+                <span className="font-hand text-base text-workhorse">
                   talk, we&apos;ll tidy it
                 </span>
               </div>
@@ -620,7 +723,6 @@ export function EventBriefForm({
               </VoiceBeam>
             </LibraryErrorBoundary>
 
-            {/* Toolbar: Speak notes + Improve with AI */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button
                 type="button"
@@ -671,7 +773,6 @@ export function EventBriefForm({
               </Button>
             </div>
 
-            {/* Live voice / AI status & privacy note */}
             <div aria-live="polite" className="space-y-1 text-xs">
               {voiceStatusMsg && (
                 <p
@@ -690,7 +791,6 @@ export function EventBriefForm({
               </p>
             </div>
 
-            {/* AI Notes Preview Panel */}
             {polishPreview && (
               <div className="rounded-xl border border-accent/40 bg-accent-soft p-3.5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -737,7 +837,7 @@ export function EventBriefForm({
             )}
           </div>
 
-          {/* 2) ANIMATED OPTIONAL DETAILS ACCORDION */}
+          {/* ANIMATED VENUE ACCORDION */}
           <div className="border-t border-subtle pt-3">
             <button
               type="button"
@@ -762,63 +862,35 @@ export function EventBriefForm({
                   transition={{ duration: 0.2 }}
                   className="overflow-hidden"
                 >
-                  <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="venueType"
-                        className="block text-sm font-medium text-ink"
-                      >
-                        Venue Type
-                      </label>
-                      <select
-                        id="venueType"
-                        value={venueType}
-                        disabled={isSubmitting}
-                        onChange={(e) =>
-                          setVenueType(e.target.value as EventInput["venueType"])
-                        }
-                        className="flex min-h-[44px] w-full rounded-lg border border-subtle bg-surface px-3.5 py-2 text-sm text-ink"
-                      >
-                        <option value="">Any / Flexible</option>
-                        <option value="indoor">Indoor Hall / Banquet</option>
-                        <option value="outdoor">Outdoor / Lawn</option>
-                        <option value="campus">College Campus</option>
-                        <option value="home">Home / Rooftop</option>
-                        <option value="hybrid">Hybrid (In-person + Stream)</option>
-                      </select>
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor="startTime"
-                        className="block text-sm font-medium text-ink"
-                      >
-                        Preferred Start Time (24h)
-                      </label>
-                      <Input
-                        id="startTime"
-                        type="time"
-                        value={startTime}
-                        disabled={isSubmitting}
-                        onChange={(e) => setStartTime(e.target.value)}
-                        aria-invalid={Boolean(fieldErrors.startTime)}
-                      />
-                      {fieldErrors.startTime && (
-                        <p
-                          className="text-xs font-medium text-danger"
-                          role="alert"
-                        >
-                          {fieldErrors.startTime}
-                        </p>
-                      )}
-                    </div>
+                  <div className="pt-3 space-y-1.5">
+                    <label
+                      htmlFor="venueType"
+                      className="block text-sm font-medium text-ink"
+                    >
+                      Venue Type
+                    </label>
+                    <select
+                      id="venueType"
+                      value={venueType}
+                      disabled={isSubmitting}
+                      onChange={(e) =>
+                        setVenueType(e.target.value as EventInput["venueType"])
+                      }
+                      className="flex min-h-[44px] w-full rounded-lg border border-subtle bg-surface px-3.5 py-2 text-sm text-ink"
+                    >
+                      <option value="">Any / Flexible</option>
+                      <option value="indoor">Indoor Hall / Banquet</option>
+                      <option value="outdoor">Outdoor / Lawn</option>
+                      <option value="campus">College Campus</option>
+                      <option value="home">Home / Rooftop</option>
+                      <option value="hybrid">Hybrid (In-person + Stream)</option>
+                    </select>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* 3) CONTINUOUS GLOWBUTTON SUBMIT */}
           {submitButton}
         </form>
       </div>

@@ -16,9 +16,11 @@ export function getSampleEventInput(): EventInput {
     eventType: "College Tech Fest",
     date: futureDate >= getTodayLocalDateString() ? futureDate : getTodayLocalDateString(),
     budgetInr: 75000,
+    currency: "INR",
     guests: 150,
     venueType: "campus",
     startTime: "09:30",
+    endTime: "17:30",
     notes: "Keynote + 2 parallel workshops, vegetarian snacks, stage mic and projector needed.",
     maxRevisionRounds: 2,
   };

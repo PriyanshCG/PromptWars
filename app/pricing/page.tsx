@@ -161,7 +161,7 @@ function PricingContent() {
                 >
                   <BotAvatar
                     type="pebble"
-                    color="#FB7185"
+                    color="#3FD9B0"
                     shading="plastic"
                     size={72}
                     seed={0.2}

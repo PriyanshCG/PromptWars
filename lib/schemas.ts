@@ -26,9 +26,10 @@ export const EventInputSchema = z.object({
     ),
   budgetInr: z.coerce
     .number()
-    .int("Budget must be a whole number in INR")
-    .min(500, "Budget must be at least ₹500")
-    .max(100_000_000, "Budget cannot exceed ₹10,00,00,000"),
+    .int("Budget must be a whole number")
+    .min(10, "Budget must be at least 10")
+    .max(100_000_000, "Budget cannot exceed 10,00,00,000"),
+  currency: z.enum(["INR", "USD", "EUR", "GBP"]).optional().default("INR"),
   guests: z.coerce
     .number()
     .int("Guest count must be a whole number")
@@ -42,6 +43,13 @@ export const EventInputSchema = z.object({
     .string()
     .refine((val) => val === "" || TIME_REGEX.test(val), {
       message: "Start time must be in HH:MM (24h) format",
+    })
+    .optional()
+    .default(""),
+  endTime: z
+    .string()
+    .refine((val) => val === "" || TIME_REGEX.test(val), {
+      message: "End time must be in HH:MM (24h) format",
     })
     .optional()
     .default(""),

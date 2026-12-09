@@ -71,7 +71,7 @@ export function CheckoutDialog({
               <BotAvatar
                 type="clover"
                 hat="crown"
-                color="#EF4444"
+                color="#F4A62A"
                 shading="plastic"
                 size={52}
                 seed={0.5}
